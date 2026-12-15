@@ -1,0 +1,55 @@
+# Lancement :  docker compose up -d --build   ->  http://localhost:3000
+services:
+  mongodb:
+    image: mongo:7
+    container_name: hotel_mongodb
+    ports:
+      - "27017:27017"            # pour se connecter avec MongoDB Compass : mongodb://localhost:27017
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    container_name: hotel_app
+    ports:
+      - "3000:3000"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/hotel_db
+      JWT_SECRET: ${JWT_SECRET:-grand-hotel-secret-2026}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # --- Donnees : a lancer UNE fois, au choix ---
+  # (a) donnees EXACTES du proprietaire (fichier data/hotel_db.gz) :
+  #     docker compose --profile restore run --rm restore
+  restore:
+    image: mongo:7
+    profiles: ["restore"]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ./data:/data/dump:ro
+    entrypoint: ["mongorestore", "--host", "mongodb", "--archive=/data/dump/hotel_db.gz", "--gzip", "--drop"]
+
+  # (b) donnees GENEREES au hasard (60 chambres, 600 clients, ~7 400 reservations, paiements...) :
+  #     docker compose --profile seed run --rm seed
+  seed:
+    build: .
+    profiles: ["seed"]
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/hotel_db
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    command: ["node", "seed-large.js"]
+
+volumes:
+  mongo_data:

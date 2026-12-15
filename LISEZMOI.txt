@@ -1,0 +1,47 @@
+HOTEL RESERVATION SYSTEM - Node.js + Express + MongoDB
+=======================================================
+Prerequis : Node.js installe + MongoDB demarre (conteneur Docker "mongodb" sur le port 27017).
+
+1) Decompresser le zip
+2) Double-clic sur seed.bat      -> insere les donnees de test (a faire une premiere fois)
+3) Double-clic sur start.bat     -> lance le serveur
+4) Ouvrir http://localhost:3000
+
+(ou dans un terminal ouvert dans le dossier :  npm run seed  puis  npm start)
+
+COMPTES DE DEMO
+  admin      : admin@hotel.com      / admin123
+  reception  : reception@hotel.com  / recep123
+  client     : client@hotel.com     / client123
+
+CARTES BANCAIRES DE TEST (banque virtuelle)
+  4111111111111111 | Sara Alaoui  | 12/30 | CVV 123 | valide
+  4242424242424242 | John Smith   | 11/29 | CVV 456 | valide
+  5555555555554444 | Faible Solde | 10/30 | CVV 789 | solde insuffisant
+  4000000000000002 | Carte Bloquee| 09/30 | CVV 321 | carte bloquee
+
+ATTENTION : seed.bat efface et recree toutes les donnees.
+Si Atlas est utilise, modifier MONGO_URI dans le fichier .env.
+
+IMAGES DES CHAMBRES
+  Les illustrations sont dans public/img/ (101.svg, 102.svg, 201.svg, 301.svg).
+  Pour mettre de vraies photos : les copier dans public/img/ puis, en admin, modifier la chambre
+  et indiquer /img/nom-de-la-photo.jpg dans le champ "Image".
+
+NOUVEAUTES
+  - Fiche detaillee de chaque chambre (clic sur la carte) avec VISITE 360 : glisser pour tourner dans la chambre
+    (lit, fenetre/vue, salle de bain avec douche, entree, sol, plafond), molette pour zoomer.
+  - Salle de bain, equipements, vue, surface, etage, alentours, panneau de reservation.
+  - Activites & Spa (piscine, hammam, sauna, massage, yoga, diner...) : catalogue public,
+    reservation par creneau avec controle des places, paiement en ligne, remboursement a l'annulation.
+  - Admin : ajout/modification des activites et des details de chambre (surface, vue, salle de bain...).
+  Les 6 faces 360 de chaque chambre sont dans public/img/360/ (single, double, balcon, suite).
+
+GRANDE BASE DE DONNEES (comme un vrai hotel)
+  Double-clic sur seed-large.bat   (ou :  node seed-large.js)   - EFFACE et recree toute la base.
+  Contenu : 60 chambres (6 etages), 600 clients, ~7 400 reservations sur 18 mois + 3 mois a venir,
+  ~11 000 paiements (dont ~590 rembourses), 17 activites, ~4 500 reservations d'activites, 603 comptes bancaires.
+  Cas couverts : terminees, en cours, arrivees/departs du jour, a venir, annulees (remboursees ou non),
+  impayees, no-show, chambres en maintenance, creneaux d'activites complets, saisonnalite.
+  Les listes (reservations, clients, paiements) sont PAGINEES avec recherche et filtres cote serveur.
+  Petit jeu de test : seed.bat (8 chambres, 39 reservations).

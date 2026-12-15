@@ -1,0 +1,486 @@
+=====================================================================================
+ REQUETES MONGODB - HOTEL RESERVATION SYSTEM   (base : hotel_db)
+=====================================================================================
+ COMMENT FAIRE
+  1. Ouvrir MongoDB Compass, se connecter (mongodb://localhost:27017), cliquer sur  >_MONGOSH  (en bas).
+     (ou dans un terminal :  docker exec -it mongodb mongosh)
+  2. Copier UN BLOC A LA FOIS (de la 1re ligne de code a la derniere), le coller, appuyer sur Entree.
+  3. Ordre :   0  ->  1  ->  A1 a A7   OU   B1 a B5 (ou B)   ->  C1  ->  C2  ->  C3 (optionnel)
+     - OPTION A = petite base (12 chambres, 11 clients, 39 reservations) avec des insertMany lisibles.
+     - OPTION B = grande base (60 chambres, 600 clients, ~7000 reservations) :
+         bloc B (tout en un)  OU  blocs B1, B2, B3, B4, B5 dans l'ordre (conseille : chaque partie affiche "Bn OK").
+     - Ne pas melanger A et B : lancer le bloc 1 pour vider avant de changer d'option.
+  4. Chaque bloc est entoure de (() => { ... })();  : on peut le relancer sans erreur "already declared".
+ COMPTES : admin@hotel.com / admin123 | reception@hotel.com / recep123 | client@hotel.com / client123 | john@hotel.com / client123
+ CARTES  : 4111111111111111 Sara Alaoui 12/30 123 | 4242424242424242 John Smith 11/29 456
+           5555555555554444 Faible Solde 10/30 789 (solde insuffisant) | 4000000000000002 Carte Bloquee 09/30 321 (bloquee)
+ Les mots de passe sont deja haches (bcrypt) : ne pas les modifier a la main.
+=====================================================================================
+
+
+------ BLOC 0 : Choisir la base (a taper SEUL, sur une ligne) ------
+use hotel_db
+
+
+------ BLOC 1 : Vider toutes les collections (INDISPENSABLE si l'application a deja ete lancee : elle cree un compte admin) ------
+['rooms','guests','users','bookings','payments','bankaccounts','activities','activitybookings'].forEach(c => db[c].deleteMany({}))
+
+
+------ BLOC A1 : OPTION A (petite base, requetes ecrites a la main) : les CHAMBRES ------
+db.rooms.insertMany([
+  {"number": "101", "type": "single", "price": 400, "capacity": 1, "amenities": ["wifi", "tv"], "status": "available", "image": "/img/101.svg", "pano": "/img/360/single", "description": "Chambre cosy et calme, ideale pour un voyageur seul.", "details": {"size": 18, "bed": "1 lit simple (90 x 200 cm)", "view": "Vue sur la ville", "floor": 1, "bathroom": ["Douche a l'italienne", "Seche-cheveux", "Produits de toilette offerts"], "extras": ["Bureau de travail", "Coffre-fort", "Bouilloire et the"]}},
+  {"number": "102", "type": "double", "price": 700, "capacity": 2, "amenities": ["wifi", "tv", "clim"], "status": "available", "image": "/img/102.svg", "pano": "/img/360/double", "description": "Chambre spacieuse avec grand lit, climatisation et decoration soignee.", "details": {"size": 26, "bed": "1 lit king size (180 x 200 cm)", "view": "Vue sur la mer", "floor": 1, "bathroom": ["Douche effet pluie", "Double vasque", "Peignoirs et chaussons", "Produits bio"], "extras": ["TV ecran plat", "Machine a cafe", "Minibar"]}},
+  {"number": "103", "type": "single", "price": 450, "capacity": 1, "amenities": ["wifi", "tv"], "status": "available", "image": "/img/101.svg", "pano": "/img/360/single", "description": "Chambre cosy et calme, ideale pour un voyageur seul.", "details": {"size": 18, "bed": "1 lit simple (90 x 200 cm)", "view": "Vue sur la cour interieure", "floor": 1, "bathroom": ["Douche a l'italienne", "Seche-cheveux", "Produits de toilette offerts"], "extras": ["Bureau de travail", "Coffre-fort", "Bouilloire et the"]}},
+  {"number": "201", "type": "double", "price": 800, "capacity": 3, "amenities": ["wifi", "balcon", "clim"], "status": "available", "image": "/img/201.svg", "pano": "/img/360/balcon", "description": "Chambre lumineuse avec balcon prive, ideale pour une famille.", "details": {"size": 32, "bed": "1 lit double + canape-lit", "view": "Balcon prive vue jardin", "floor": 2, "bathroom": ["Douche a l'italienne", "Double vasque", "Peignoirs"], "extras": ["Balcon avec mobilier", "Coffre-fort", "Machine a cafe"]}},
+  {"number": "202", "type": "double", "price": 750, "capacity": 2, "amenities": ["wifi", "tv", "clim"], "status": "available", "image": "/img/102.svg", "pano": "/img/360/double", "description": "Chambre spacieuse avec grand lit, climatisation et decoration soignee.", "details": {"size": 28, "bed": "1 lit king size (180 x 200 cm)", "view": "Vue sur la mer", "floor": 2, "bathroom": ["Douche effet pluie", "Double vasque", "Peignoirs et chaussons", "Produits bio"], "extras": ["TV ecran plat", "Machine a cafe", "Minibar"]}},
+  {"number": "203", "type": "double", "price": 850, "capacity": 3, "amenities": ["wifi", "balcon", "clim"], "status": "available", "image": "/img/201.svg", "pano": "/img/360/balcon", "description": "Chambre lumineuse avec balcon prive, ideale pour une famille.", "details": {"size": 32, "bed": "1 lit double + canape-lit", "view": "Balcon prive vue jardin", "floor": 2, "bathroom": ["Douche a l'italienne", "Double vasque", "Peignoirs"], "extras": ["Balcon avec mobilier", "Coffre-fort", "Machine a cafe"]}},
+  {"number": "301", "type": "suite", "price": 1500, "capacity": 4, "amenities": ["wifi", "jacuzzi", "minibar", "clim"], "status": "available", "image": "/img/301.svg", "pano": "/img/360/suite", "description": "Suite de prestige avec salon prive, jacuzzi et services premium.", "details": {"size": 59, "bed": "1 lit king size + salon", "view": "Vue panoramique sur la ville", "floor": 3, "bathroom": ["Bain jacuzzi", "Douche effet pluie", "Double vasque en marbre", "Peignoirs et chaussons"], "extras": ["Salon prive", "Minibar premium", "Service de majordome", "Acces prioritaire au spa"]}},
+  {"number": "302", "type": "suite", "price": 1600, "capacity": 4, "amenities": ["wifi", "jacuzzi", "minibar", "clim"], "status": "available", "image": "/img/301.svg", "pano": "/img/360/suite", "description": "Suite de prestige avec salon prive, jacuzzi et services premium.", "details": {"size": 59, "bed": "1 lit king size + salon", "view": "Vue panoramique sur la ville", "floor": 3, "bathroom": ["Bain jacuzzi", "Douche effet pluie", "Double vasque en marbre", "Peignoirs et chaussons"], "extras": ["Salon prive", "Minibar premium", "Service de majordome", "Acces prioritaire au spa"]}},
+  {"number": "401", "type": "double", "price": 900, "capacity": 2, "amenities": ["wifi", "tv", "clim"], "status": "available", "image": "/img/102.svg", "pano": "/img/360/double", "description": "Chambre spacieuse avec grand lit, climatisation et decoration soignee.", "details": {"size": 32, "bed": "1 lit king size (180 x 200 cm)", "view": "Vue sur la mer", "floor": 4, "bathroom": ["Douche effet pluie", "Double vasque", "Peignoirs et chaussons", "Produits bio"], "extras": ["TV ecran plat", "Machine a cafe", "Minibar"]}},
+  {"number": "402", "type": "double", "price": 950, "capacity": 3, "amenities": ["wifi", "balcon", "clim"], "status": "available", "image": "/img/201.svg", "pano": "/img/360/balcon", "description": "Chambre lumineuse avec balcon prive, ideale pour une famille.", "details": {"size": 36, "bed": "1 lit double + canape-lit", "view": "Balcon prive vue piscine", "floor": 4, "bathroom": ["Douche a l'italienne", "Double vasque", "Peignoirs"], "extras": ["Balcon avec mobilier", "Coffre-fort", "Machine a cafe"]}},
+  {"number": "501", "type": "suite", "price": 1800, "capacity": 4, "amenities": ["wifi", "jacuzzi", "minibar", "clim"], "status": "available", "image": "/img/301.svg", "pano": "/img/360/suite", "description": "Suite de prestige avec salon prive, jacuzzi et services premium.", "details": {"size": 63, "bed": "1 lit king size + salon", "view": "Vue panoramique sur la mer", "floor": 5, "bathroom": ["Bain jacuzzi", "Douche effet pluie", "Double vasque en marbre", "Peignoirs et chaussons"], "extras": ["Salon prive", "Minibar premium", "Service de majordome", "Acces prioritaire au spa"]}},
+  {"number": "502", "type": "suite", "price": 2000, "capacity": 4, "amenities": ["wifi", "jacuzzi", "minibar", "clim"], "status": "available", "image": "/img/301.svg", "pano": "/img/360/suite", "description": "Suite de prestige avec salon prive, jacuzzi et services premium.", "details": {"size": 63, "bed": "1 lit king size + salon", "view": "Vue panoramique sur la mer", "floor": 5, "bathroom": ["Bain jacuzzi", "Douche effet pluie", "Double vasque en marbre", "Peignoirs et chaussons"], "extras": ["Salon prive", "Minibar premium", "Service de majordome", "Acces prioritaire au spa"]}}
+])
+
+
+------ BLOC A2 : OPTION A : les CLIENTS ------
+db.guests.insertMany([
+  {"name": "Sara Alaoui", "email": "client@hotel.com", "phone": "0600000001", "nationality": "Marocaine", "address": {"city": "Rabat", "country": "Maroc"}, "preferences": ["etage eleve", "non-fumeur"], "stays": []},
+  {"name": "John Smith", "email": "john@mail.com", "phone": "0600000002", "nationality": "Britannique", "address": {"city": "Londres", "country": "Royaume-Uni"}, "preferences": ["calme"], "stays": []},
+  {"name": "Karim Bennani", "email": "karim@mail.com", "phone": "0600000003", "nationality": "Marocaine", "address": {"city": "Casablanca", "country": "Maroc"}, "preferences": ["lit double"], "stays": []},
+  {"name": "Emma Dubois", "email": "emma@mail.com", "phone": "0600000004", "nationality": "Francaise", "address": {"city": "Paris", "country": "France"}, "preferences": ["vue mer", "non-fumeur"], "stays": []},
+  {"name": "Lucas Martin", "email": "lucas@mail.com", "phone": "0600000005", "nationality": "Francaise", "address": {"city": "Lyon", "country": "France"}, "preferences": [], "stays": []},
+  {"name": "Fatima Zahra El Idrissi", "email": "fatima@mail.com", "phone": "0600000006", "nationality": "Marocaine", "address": {"city": "Fes", "country": "Maroc"}, "preferences": ["chambre calme"], "stays": []},
+  {"name": "Carlos Garcia", "email": "carlos@mail.com", "phone": "0600000007", "nationality": "Espagnole", "address": {"city": "Madrid", "country": "Espagne"}, "preferences": ["climatisation"], "stays": []},
+  {"name": "Anna Mueller", "email": "anna@mail.com", "phone": "0600000008", "nationality": "Allemande", "address": {"city": "Berlin", "country": "Allemagne"}, "preferences": ["petit-dejeuner tardif"], "stays": []},
+  {"name": "Youssef Tazi", "email": "youssef@mail.com", "phone": "0600000009", "nationality": "Marocaine", "address": {"city": "Marrakech", "country": "Maroc"}, "preferences": [], "stays": []},
+  {"name": "Sophie Laurent", "email": "sophie@mail.com", "phone": "0600000010", "nationality": "Belge", "address": {"city": "Bruxelles", "country": "Belgique"}, "preferences": ["etage eleve"], "stays": []},
+  {"name": "Omar Haddad", "email": "omar@mail.com", "phone": "0600000011", "nationality": "Marocaine", "address": {"city": "Tanger", "country": "Maroc"}, "preferences": [], "stays": []}
+])
+
+
+------ BLOC A3 : OPTION A : les ACTIVITES ------
+db.activities.insertMany([
+  {"name": "Piscine chauffee", "category": "bien-etre", "icon": "🏊", "price": 60, "unit": "par personne", "duration": 60, "open": "08:00", "close": "20:00", "capacity": 25, "description": "Piscine exterieure chauffee a 28 degres, transats et serviettes fournies.", "status": "active"},
+  {"name": "Hammam traditionnel", "category": "bien-etre", "icon": "♨️", "price": 150, "unit": "par personne", "duration": 45, "open": "10:00", "close": "21:00", "capacity": 8, "description": "Gommage au savon noir et vapeur chaude dans un hammam de style oriental.", "status": "active"},
+  {"name": "Sauna finlandais", "category": "bien-etre", "icon": "🔥", "price": 120, "unit": "par personne", "duration": 30, "open": "10:00", "close": "21:00", "capacity": 6, "description": "Sauna en bois de cedre, douche froide et espace de repos avec the offert.", "status": "active"},
+  {"name": "Massage relaxant", "category": "bien-etre", "icon": "💆", "price": 450, "unit": "par personne", "duration": 60, "open": "10:00", "close": "20:00", "capacity": 4, "description": "Massage aux huiles essentielles par nos praticiens.", "status": "active"},
+  {"name": "Soin du visage", "category": "bien-etre", "icon": "🧴", "price": 380, "unit": "par personne", "duration": 60, "open": "10:00", "close": "19:00", "capacity": 3, "description": "Nettoyage en profondeur, masque hydratant et massage du visage.", "status": "active"},
+  {"name": "Salle de sport et coaching", "category": "sport", "icon": "🏋️", "price": 100, "unit": "par personne", "duration": 60, "open": "07:00", "close": "21:00", "capacity": 12, "description": "Salle equipee avec coach personnel sur demande.", "status": "active"},
+  {"name": "Yoga au lever du soleil", "category": "sport", "icon": "🧘", "price": 90, "unit": "par personne", "duration": 60, "open": "07:00", "close": "09:00", "capacity": 10, "description": "Seance de yoga douce en terrasse, tapis fournis.", "status": "active"},
+  {"name": "Diner gastronomique", "category": "gastronomie", "icon": "🍽️", "price": 350, "unit": "par personne", "duration": 120, "open": "19:00", "close": "23:00", "capacity": 30, "description": "Menu degustation 5 services signe par notre chef.", "status": "active"},
+  {"name": "Visite guidee de la medina", "category": "excursion", "icon": "🧭", "price": 200, "unit": "par personne", "duration": 180, "open": "09:00", "close": "15:00", "capacity": 12, "description": "Decouverte des souks, des monuments et de la gastronomie locale.", "status": "active"}
+])
+
+
+------ BLOC A4 : OPTION A : la BANQUE VIRTUELLE (cartes de test + compte de l'hotel) ------
+db.bankaccounts.insertMany([
+  {"type": "customer", "holder": "Sara Alaoui", "cardNumber": "4111111111111111", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "John Smith", "cardNumber": "4242424242424242", "expiry": "11/29", "cvv": "456", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Karim Bennani", "cardNumber": "4000000000001002", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Emma Dubois", "cardNumber": "4000000000001003", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Lucas Martin", "cardNumber": "4000000000001004", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Fatima Zahra El Idrissi", "cardNumber": "4000000000001005", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Carlos Garcia", "cardNumber": "4000000000001006", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Anna Mueller", "cardNumber": "4000000000001007", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Youssef Tazi", "cardNumber": "4000000000001008", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Sophie Laurent", "cardNumber": "4000000000001009", "expiry": "12/30", "cvv": "123", "balance": 100000, "initialBalance": 100000, "status": "active"},
+  {"type": "customer", "holder": "Faible Solde", "cardNumber": "5555555555554444", "expiry": "10/30", "cvv": "789", "balance": 100, "initialBalance": 100, "status": "active"},
+  {"type": "customer", "holder": "Carte Bloquee", "cardNumber": "4000000000000002", "expiry": "09/30", "cvv": "321", "balance": 9000, "initialBalance": 9000, "status": "blocked"},
+  {"type": "hotel", "holder": "Le Grand Hotel", "balance": 0, "initialBalance": 0, "status": "active"}
+])
+
+
+------ BLOC A5 : OPTION A : les COMPTES DE CONNEXION (admin / reception / clients) ------
+(() => {
+  const gid = email => db.guests.findOne({ email })._id, now = new Date();
+  db.users.insertMany([
+  { name: 'Administrateur', email: 'admin@hotel.com', password: '$2a$10$gltTPtLXx.eRlAvwAhtZ8upOo3hmlCrWGDEs/yMikY7JsA4rW3AEO', role: 'admin' },
+  { name: 'Reception', email: 'reception@hotel.com', password: '$2a$10$ctZ.q.ITpi5kCf55zOuEIeXLwxfYI60gd4QwKehmi0E6BnWQZyfMW', role: 'reception' },
+  { name: 'Sara Alaoui', email: 'client@hotel.com', password: '$2a$10$V.U3YSbSQWHNORjRF.NoEOTCTuEEEz/y.YJBz.X2WhZVPVjDC2aU6', role: 'client', guest: gid('client@hotel.com') },
+  { name: 'John Smith', email: 'john@hotel.com', password: '$2a$10$V.U3YSbSQWHNORjRF.NoEOTCTuEEEz/y.YJBz.X2WhZVPVjDC2aU6', role: 'client', guest: gid('john@mail.com') }
+  ].map(u => ({ ...u, createdAt: now, updatedAt: now })));
+})();
+
+
+------ BLOC A6 : OPTION A : les RESERVATIONS de chambres (references vers rooms/guests + snapshots + resume du paiement) ------
+(() => {
+  const R = Object.fromEntries(db.rooms.find().toArray().map(r => [r.number, r])), G = Object.fromEntries(db.guests.find().toArray().map(g => [g.name, g])), A = Object.fromEntries(db.bankaccounts.find({ type: 'customer' }).toArray().map(a => [a.holder, a]));
+  const t0 = new Date(), base = Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate()), at = (n, h) => new Date(base + n * 864e5 + h * 36e5);
+  let n = 0;
+  const mk = (room, guest, s, e, status, pay) => {
+    const r = R[room], g = G[guest], total = (e - s) * r.price, created = at(Math.min(s - 4, -1), 10);
+    const d = { room: r._id, guest: g._id, roomInfo: { number: r.number, type: r.type, pricePerNight: r.price }, guestInfo: { name: g.name, email: g.email }, checkIn: at(s, 14), checkOut: at(e, 12), totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+    if (pay !== 'unpaid') d.payment = { reference: 'PAY-' + String(++n).padStart(5, '0'), amount: total, paidAt: created, cardLast4: A[guest].cardNumber.slice(-4), status: pay === 'refunded' ? 'refunded' : 'paid' };
+    return d;
+  };
+  db.bookings.insertMany([
+    mk('301', "John Smith", -145, -142, 'checked_out', 'paid'),
+    mk('203', "Carlos Garcia", -110, -106, 'checked_out', 'paid'),
+    mk('201', "Emma Dubois", -130, -125, 'checked_out', 'paid'),
+    mk('101', "Karim Bennani", -140, -137, 'checked_out', 'paid'),
+    mk('102', "John Smith", -120, -116, 'checked_out', 'paid'),
+    mk('202', "Sophie Laurent", -100, -97, 'checked_out', 'paid'),
+    mk('101', "Fatima Zahra El Idrissi", -95, -92, 'checked_out', 'paid'),
+    mk('301', "Emma Dubois", -85, -82, 'checked_out', 'paid'),
+    mk('103', "Sophie Laurent", -80, -77, 'checked_out', 'paid'),
+    mk('102', "Lucas Martin", -70, -66, 'checked_out', 'paid'),
+    mk('201', "Anna Mueller", -60, -57, 'checked_out', 'paid'),
+    mk('302', "Fatima Zahra El Idrissi", -55, -52, 'checked_out', 'paid'),
+    mk('101', "Youssef Tazi", -50, -48, 'checked_out', 'paid'),
+    mk('202', "John Smith", -40, -36, 'checked_out', 'paid'),
+    mk('301', "Sophie Laurent", -35, -32, 'checked_out', 'paid'),
+    mk('103', "Carlos Garcia", -20, -17, 'checked_out', 'paid'),
+    mk('203', "Karim Bennani", -15, -12, 'checked_out', 'paid'),
+    mk('302', "Carlos Garcia", -10, -7, 'checked_out', 'paid'),
+    mk('102', "Emma Dubois", -30, -26, 'cancelled', 'refunded'),
+    mk('301', "Sophie Laurent", -20, -18, 'cancelled', 'refunded'),
+    mk('101', "Carlos Garcia", 2, 4, 'cancelled', 'refunded'),
+    mk('201', "Karim Bennani", 3, 5, 'cancelled', 'unpaid'),
+    mk('102', "Sara Alaoui", -1, 2, 'checked_in', 'paid'),
+    mk('201', "Lucas Martin", -2, 1, 'checked_in', 'paid'),
+    mk('202', "Youssef Tazi", -1, 0, 'checked_in', 'paid'),
+    mk('301', "Anna Mueller", -2, 0, 'checked_in', 'paid'),
+    mk('302', "Youssef Tazi", -1, 3, 'checked_in', 'unpaid'),
+    mk('103', "Karim Bennani", 0, 3, 'confirmed', 'paid'),
+    mk('203', "Fatima Zahra El Idrissi", 0, 2, 'confirmed', 'unpaid'),
+    mk('101', "Emma Dubois", -3, -1, 'confirmed', 'unpaid'),
+    mk('101', "Sara Alaoui", 6, 8, 'confirmed', 'unpaid'),
+    mk('301', "Lucas Martin", 7, 10, 'confirmed', 'paid'),
+    mk('201', "Fatima Zahra El Idrissi", 5, 9, 'confirmed', 'paid'),
+    mk('102', "Anna Mueller", 10, 13, 'confirmed', 'paid'),
+    mk('302', "John Smith", 12, 14, 'confirmed', 'paid'),
+    mk('202', "Sara Alaoui", 14, 16, 'confirmed', 'unpaid'),
+    mk('103', "Youssef Tazi", 20, 22, 'confirmed', 'unpaid'),
+    mk('302', "Omar Haddad", 20, 22, 'confirmed', 'unpaid'),
+    mk('203', "Anna Mueller", 25, 30, 'confirmed', 'paid')
+  ]);
+})();
+
+
+------ BLOC A7 : OPTION A : les RESERVATIONS d'activites ------
+(() => {
+  const Ac = Object.fromEntries(db.activities.find().toArray().map(a => [a.name, a])), G = Object.fromEntries(db.guests.find().toArray().map(g => [g.name, g])), A = Object.fromEntries(db.bankaccounts.find({ type: 'customer' }).toArray().map(a => [a.holder, a]));
+  const t0 = new Date(), base = Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate()), at = (n, h) => new Date(base + n * 864e5 + h * 36e5);
+  let n = 500;
+  const mka = (act, guest, day, time, people, status, pay) => {
+    const a = Ac[act], g = G[guest], total = a.price * people, created = at(Math.min(day - 2, -1), 10);
+    const d = { activity: a._id, guest: g._id, activityInfo: { name: a.name, category: a.category, price: a.price, duration: a.duration }, guestInfo: { name: g.name, email: g.email }, date: at(day, 0).toISOString().slice(0, 10), time, people, totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+    if (pay !== 'unpaid') d.payment = { reference: 'PAY-' + String(++n).padStart(5, '0'), amount: total, paidAt: created, cardLast4: A[guest].cardNumber.slice(-4), status: pay === 'refunded' ? 'refunded' : 'paid' };
+    return d;
+  };
+  db.activitybookings.insertMany([
+    mka("Massage relaxant", "Emma Dubois", -60, '15:00', 1, 'confirmed', 'paid'),
+    mka("Piscine chauffee", "Sara Alaoui", -30, '10:00', 2, 'confirmed', 'paid'),
+    mka("Hammam traditionnel", "Fatima Zahra El Idrissi", -14, '13:00', 2, 'confirmed', 'paid'),
+    mka("Diner gastronomique", "Anna Mueller", -5, '19:00', 2, 'confirmed', 'paid'),
+    mka("Sauna finlandais", "John Smith", -3, '11:00', 2, 'confirmed', 'paid'),
+    mka("Piscine chauffee", "Sophie Laurent", -10, '12:00', 2, 'cancelled', 'refunded'),
+    mka("Piscine chauffee", "Lucas Martin", 0, '15:00', 3, 'confirmed', 'paid'),
+    mka("Massage relaxant", "Sara Alaoui", 0, '17:00', 1, 'confirmed', 'unpaid'),
+    mka("Yoga au lever du soleil", "Sophie Laurent", 1, '07:00', 6, 'confirmed', 'paid'),
+    mka("Yoga au lever du soleil", "Carlos Garcia", 1, '07:00', 4, 'confirmed', 'paid'),
+    mka("Massage relaxant", "Karim Bennani", 2, '10:00', 4, 'confirmed', 'paid'),
+    mka("Diner gastronomique", "John Smith", 3, '21:00', 2, 'confirmed', 'paid'),
+    mka("Visite guidee de la medina", "Anna Mueller", 4, '09:00', 3, 'confirmed', 'paid'),
+    mka("Soin du visage", "Fatima Zahra El Idrissi", 5, '14:00', 1, 'confirmed', 'unpaid'),
+    mka("Salle de sport et coaching", "Youssef Tazi", 6, '08:00', 1, 'confirmed', 'unpaid'),
+    mka("Hammam traditionnel", "Sara Alaoui", 7, '10:00', 2, 'cancelled', 'refunded'),
+    mka("Sauna finlandais", "Omar Haddad", 8, '16:00', 1, 'cancelled', 'unpaid'),
+    mka("Diner gastronomique", "Emma Dubois", 10, '19:00', 4, 'confirmed', 'paid')
+  ]);
+})();
+
+
+------ BLOC B : OPTION B (grande base, a la place des blocs A1 a A7) : tout generer en une requete ------
+(() => {
+  // ===== OPTION B : base VOLUMINEUSE =====  60 chambres, 600 clients, ~7000 reservations, ~3000 reservations d'activites
+  const N_GUESTS = 600, BACK = 540, AHEAD = 90, N_AB = 3000;
+  const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[ri(0, a.length - 1)], chance = p => Math.random() < p;
+  const wpick = o => { let r = Math.random() * Object.values(o).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(o)) if ((r -= v) < 0) return k; };
+  const DAY = 864e5, MIN = 6e4, NOW = new Date(), TODAY = Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate());
+  const at = (n, h = 0) => new Date(TODAY + n * DAY + h * 36e5), ds = n => at(n).toISOString().slice(0, 10), oid = () => new ObjectId();
+  const put = (col, docs) => { for (let i = 0; i < docs.length; i += 1000) db[col].insertMany(docs.slice(i, i + 1000)); };
+  // --- chambres : 6 etages x 10
+  const TYPE = {
+    single: { base: 350, size: [16, 20], cap: 1, bed: '1 lit simple (90 x 200 cm)', am: ['wifi', 'tv'], pano: 'single', img: '/img/101.svg', bath: ["Douche a l'italienne", 'Seche-cheveux'], ex: ['Bureau de travail', 'Coffre-fort'], desc: 'Chambre cosy et calme, ideale pour un voyageur seul.' },
+    double: { base: 650, size: [24, 30], cap: 2, bed: '1 lit king size (180 x 200 cm)', am: ['wifi', 'tv', 'clim'], pano: 'double', img: '/img/102.svg', bath: ['Douche effet pluie', 'Double vasque', 'Peignoirs et chaussons'], ex: ['TV ecran plat', 'Machine a cafe', 'Minibar'], desc: 'Chambre spacieuse avec grand lit et climatisation.' },
+    balcon: { base: 780, size: [28, 34], cap: 3, bed: '1 lit double + canape-lit', am: ['wifi', 'balcon', 'clim'], pano: 'balcon', img: '/img/201.svg', bath: ["Douche a l'italienne", 'Double vasque'], ex: ['Balcon avec mobilier', 'Coffre-fort'], desc: 'Chambre lumineuse avec balcon prive, ideale pour une famille.' },
+    suite: { base: 1400, size: [50, 70], cap: 4, bed: '1 lit king size + salon', am: ['wifi', 'jacuzzi', 'minibar', 'clim'], pano: 'suite', img: '/img/301.svg', bath: ['Bain jacuzzi', 'Douche effet pluie', 'Double vasque en marbre'], ex: ['Salon prive', 'Minibar premium', 'Service de majordome'], desc: 'Suite de prestige avec salon prive et jacuzzi.' } };
+  const layout = f => Array.from({ length: 10 }, (_, i) => i + 1).map(i => f === 1 ? (i <= 5 ? 'single' : 'double') : f === 2 ? 'double' : f === 3 ? (i <= 5 ? 'balcon' : 'double') : f === 4 ? (i <= 6 ? 'double' : 'balcon') : f === 5 ? (i <= 5 ? 'double' : 'suite') : (i <= 3 ? 'double' : 'suite'));
+  const VIEWS = { 1: ['Vue sur la cour interieure', 'Vue sur la ville'], 2: ['Vue sur la ville', 'Vue sur la mer'], 3: ['Vue sur le jardin', 'Vue sur la ville'], 4: ['Vue sur la mer', 'Vue sur la piscine'], 5: ['Vue sur la mer', 'Vue panoramique'], 6: ['Vue panoramique sur la ville', 'Vue panoramique sur la mer'] };
+  const rooms = [];
+  for (let f = 1; f <= 6; f++) layout(f).forEach((type, i) => { const T = TYPE[type];
+    rooms.push({ _id: oid(), number: String(f * 100 + i + 1), type: type === 'balcon' ? 'double' : type, price: Math.round((T.base + f * 25 + ri(0, 5) * 10) / 10) * 10, capacity: T.cap, amenities: T.am, status: 'available', image: T.img, pano: '/img/360/' + T.pano, description: T.desc,
+      details: { size: ri(...T.size), bed: T.bed, view: pick(VIEWS[f]), floor: f, bathroom: T.bath, extras: T.ex } }); });
+  for (const n of ['205', '404', '603']) rooms.find(r => r.number === n).status = 'maintenance';
+  // --- clients (noms uniques) + 1 carte bancaire virtuelle par client
+  const NAT = { Marocaine: [38, ['Mohamed', 'Ahmed', 'Youssef', 'Karim', 'Omar', 'Hamza', 'Amine', 'Reda', 'Sara', 'Fatima', 'Aya', 'Salma', 'Imane', 'Meryem', 'Yasmine', 'Nadia', 'Khadija', 'Zineb'], ['Alaoui', 'Bennani', 'El Idrissi', 'Tazi', 'Fassi', 'Berrada', 'Chraibi', 'Lahlou', 'Mansouri', 'Haddad', 'Benjelloun', 'Ouazzani'], [['Rabat', 'Maroc'], ['Casablanca', 'Maroc'], ['Fes', 'Maroc'], ['Marrakech', 'Maroc'], ['Tanger', 'Maroc']]],
+    Francaise: [20, ['Emma', 'Lucas', 'Lea', 'Hugo', 'Chloe', 'Louis', 'Camille', 'Nathan', 'Manon', 'Theo'], ['Martin', 'Dubois', 'Laurent', 'Bernard', 'Moreau', 'Petit', 'Durand', 'Leroy'], [['Paris', 'France'], ['Lyon', 'France'], ['Marseille', 'France']]],
+    Espagnole: [12, ['Carlos', 'Lucia', 'Javier', 'Maria', 'Pablo', 'Carmen', 'Diego', 'Elena'], ['Garcia', 'Fernandez', 'Lopez', 'Martinez', 'Sanchez', 'Perez'], [['Madrid', 'Espagne'], ['Barcelone', 'Espagne']]],
+    Britannique: [10, ['John', 'Oliver', 'Emily', 'Harry', 'Sophie', 'George', 'Charlotte', 'James'], ['Smith', 'Jones', 'Taylor', 'Brown', 'Wilson', 'Evans'], [['Londres', 'Royaume-Uni'], ['Manchester', 'Royaume-Uni']]],
+    Allemande: [10, ['Anna', 'Lukas', 'Lena', 'Felix', 'Julia', 'Jonas', 'Laura', 'Paul'], ['Mueller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Wagner'], [['Berlin', 'Allemagne'], ['Munich', 'Allemagne']]],
+    Belge: [5, ['Thomas', 'Marie', 'Nicolas', 'Laura', 'Maxime'], ['Peeters', 'Janssens', 'Maes', 'Dupont'], [['Bruxelles', 'Belgique'], ['Anvers', 'Belgique']]],
+    Italienne: [5, ['Marco', 'Giulia', 'Luca', 'Francesca', 'Matteo'], ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi'], [['Rome', 'Italie'], ['Milan', 'Italie']]] };
+  const PREFS = ['etage eleve', 'non-fumeur', 'calme', 'vue mer', 'lit double', 'climatisation', 'petit-dejeuner tardif'];
+  const guests = [], used = new Set(), W = Object.fromEntries(Object.entries(NAT).map(([k, v]) => [k, v[0]]));
+  const FIX = [['Sara Alaoui', 'client@hotel.com', 'Marocaine', 'Rabat', 'Maroc'], ['John Smith', 'john@mail.com', 'Britannique', 'Londres', 'Royaume-Uni']]; FIX.forEach(f => used.add(f[0]));
+  for (let i = 0; i < N_GUESTS; i++) {
+    if (i < 2) { const [name, email, nat, city, country] = FIX[i]; guests.push({ _id: oid(), name, email, phone: '06' + ri(10000000, 99999999), nationality: nat, address: { city, country }, preferences: ['calme'], stays: [] }); continue; }
+    let name, nat, k = 0; do { nat = wpick(W); name = pick(NAT[nat][1]) + ' ' + pick(NAT[nat][2]) + (k++ > 20 ? ' ' + String.fromCharCode(65 + ri(0, 25)) + '.' : ''); } while (used.has(name)); used.add(name);
+    const [city, country] = pick(NAT[nat][3]);
+    guests.push({ _id: oid(), name, email: name.toLowerCase().replace(/[^a-z]+/g, '.') + i + '@mail.com', phone: '06' + ri(10000000, 99999999), nationality: nat, address: { city, country }, preferences: [pick(PREFS)], stays: [] });
+  }
+  const accounts = guests.map((g, i) => ({ _id: oid(), type: 'customer', holder: g.name, cardNumber: i === 0 ? '4111111111111111' : i === 1 ? '4242424242424242' : '4' + String(i).padStart(14, '0') + '1', expiry: i === 1 ? '11/29' : '12/30', cvv: i === 1 ? '456' : '123', balance: 1000000, initialBalance: 1000000, status: 'active' }));
+  accounts.push({ _id: oid(), type: 'customer', holder: 'Faible Solde', cardNumber: '5555555555554444', expiry: '10/30', cvv: '789', balance: 100, initialBalance: 100, status: 'active' },
+    { _id: oid(), type: 'customer', holder: 'Carte Bloquee', cardNumber: '4000000000000002', expiry: '09/30', cvv: '321', balance: 9000, initialBalance: 9000, status: 'blocked' },
+    { _id: oid(), type: 'hotel', holder: 'Le Grand Hotel', balance: 0, initialBalance: 0, status: 'active' });
+  // --- reservations de chambres : planning sequentiel par chambre => aucun chevauchement
+  const bookings = []; let payN = 0;
+  const hot = m => [3, 5, 6, 7, 8, 11].includes(m), popular = () => Math.min(guests.length - 1, Math.floor(Math.pow(Math.random(), 1.7) * guests.length));
+  const emb = (gi, amount, paidAt, status) => ({ reference: 'PAY-' + String(++payN).padStart(6, '0'), amount, paidAt, cardLast4: accounts[gi].cardNumber.slice(-4), status });
+  for (const r of rooms) {
+    let t = -BACK + ri(0, 6); const limit = r.status === 'maintenance' ? -2 : AHEAD;
+    while (t < limit) {
+      const nights = +wpick({ 1: 14, 2: 28, 3: 24, 4: 12, 5: 9, 6: 4, 7: 9 }), e = t + nights, s0 = at(t, 14), e0 = at(e, 12), gi = popular(); let status, pay;
+      if (e0 <= NOW) { const x = Math.random(); if (x < .89) { status = 'checked_out'; pay = 'paid'; } else if (x < .97) { status = 'cancelled'; pay = chance(.7) ? 'refunded' : 'unpaid'; } else { status = 'confirmed'; pay = 'unpaid'; } }
+      else if (s0 <= NOW) { status = 'checked_in'; pay = chance(.95) ? 'paid' : 'unpaid'; }
+      else if (chance(.07)) { status = 'cancelled'; pay = chance(.6) ? 'refunded' : 'unpaid'; }
+      else { status = 'confirmed'; pay = chance(.8) ? 'paid' : 'unpaid'; }
+      let created = at(t - ri(3, 45), ri(8, 20)); if (created > NOW) created = new Date(NOW - ri(1, 48) * 36e5);
+      const _id = oid(), total = nights * r.price, g = guests[gi];
+      const doc = { _id, room: r._id, guest: g._id, roomInfo: { number: r.number, type: r.type, pricePerNight: r.price }, guestInfo: { name: g.name, email: g.email }, checkIn: s0, checkOut: e0, totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+      if (pay !== 'unpaid') doc.payment = emb(gi, total, new Date(created.getTime() + ri(1, 30) * MIN), pay === 'refunded' ? 'refunded' : 'paid');
+      if (status === 'checked_out') g.stays.push({ booking: _id, room: r.number, checkIn: s0, checkOut: e0, total });
+      bookings.push(doc); t = e + (hot(at(e).getUTCMonth()) ? ri(0, 2) : ri(0, 6));
+    }
+  }
+  // --- activites + reservations d'activites (capacite par creneau respectee)
+  const ACT = [['Piscine chauffee', 'bien-etre', '🏊', 60, 60, '08:00', '20:00', 25, 10], ['Hammam traditionnel', 'bien-etre', '♨️', 150, 45, '10:00', '21:00', 8, 7], ['Sauna finlandais', 'bien-etre', '🔥', 120, 30, '10:00', '21:00', 6, 5],
+    ['Massage relaxant', 'bien-etre', '💆', 450, 60, '10:00', '20:00', 4, 9], ['Soin du visage', 'bien-etre', '🧴', 380, 60, '10:00', '19:00', 3, 4], ['Salle de sport et coaching', 'sport', '🏋️', 100, 60, '07:00', '21:00', 12, 5],
+    ['Yoga au lever du soleil', 'sport', '🧘', 90, 60, '07:00', '09:00', 10, 4], ['Tennis', 'sport', '🎾', 80, 60, '08:00', '19:00', 4, 3], ['Diner gastronomique', 'gastronomie', '🍽️', 350, 120, '19:00', '23:00', 30, 8],
+    ['Cours de cuisine marocaine', 'gastronomie', '🥘', 300, 120, '10:00', '16:00', 8, 3], ['Visite guidee de la medina', 'excursion', '🧭', 200, 180, '09:00', '15:00', 12, 6], ['Excursion a la plage privee', 'excursion', '🏖️', 150, 240, '09:00', '14:00', 16, 3]];
+  const activities = ACT.map(([name, category, icon, price, duration, open, close, capacity]) => ({ _id: oid(), name, category, icon, price, unit: 'par personne', duration, open, close, capacity, description: name + ' : une experience signee Le Grand Hotel.', status: 'active' }));
+  const slots = a => { const [oh, om] = a.open.split(':').map(Number), [ch, cm] = a.close.split(':').map(Number), st = Math.max(30, a.duration), o = []; for (let t = oh * 60 + om; t + a.duration <= ch * 60 + cm; t += st) o.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')); return o; };
+  const wsum = ACT.map(a => a[8]), wtot = wsum.reduce((a, b) => a + b, 0), taken = new Map(), abookings = [];
+  for (let tries = 0; abookings.length < N_AB && tries < N_AB * 4; tries++) {
+    let x = Math.random() * wtot, ai = 0; while ((x -= wsum[ai]) >= 0) ai++; const a = activities[ai], day = ri(-BACK, 60), time = pick(slots(a)), people = ri(1, 4), key = a.name + ds(day) + time;
+    if ((taken.get(key) || 0) + people > a.capacity) continue; taken.set(key, (taken.get(key) || 0) + people);
+    const gi = popular(), g = guests[gi], past = day < 0, total = a.price * people, status = chance(past ? .07 : .1) ? 'cancelled' : 'confirmed';
+    const pay = status === 'cancelled' ? (chance(.6) ? 'refunded' : 'unpaid') : (past || chance(.85) ? 'paid' : 'unpaid');
+    let created = at(day - ri(0, 20), ri(8, 20)); if (created > NOW) created = new Date(NOW - ri(1, 48) * 36e5);
+    const doc = { _id: oid(), activity: a._id, guest: g._id, activityInfo: { name: a.name, category: a.category, price: a.price, duration: a.duration }, guestInfo: { name: g.name, email: g.email }, date: ds(day), time, people, totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+    if (pay !== 'unpaid') doc.payment = emb(gi, total, new Date(created.getTime() + ri(1, 30) * MIN), pay === 'refunded' ? 'refunded' : 'paid');
+    abookings.push(doc);
+  }
+  // --- comptes de connexion (mots de passe deja hashes avec bcrypt)
+  const users = [['Administrateur', 'admin@hotel.com', '$2a$10$gltTPtLXx.eRlAvwAhtZ8upOo3hmlCrWGDEs/yMikY7JsA4rW3AEO', 'admin'], ['Reception', 'reception@hotel.com', '$2a$10$ctZ.q.ITpi5kCf55zOuEIeXLwxfYI60gd4QwKehmi0E6BnWQZyfMW', 'reception'], ['Reception Soir', 'reception2@hotel.com', '$2a$10$ctZ.q.ITpi5kCf55zOuEIeXLwxfYI60gd4QwKehmi0E6BnWQZyfMW', 'reception']]
+    .map(([name, email, password, role]) => ({ name, email, password, role, createdAt: NOW, updatedAt: NOW }));
+  guests.slice(0, 80).forEach((g, i) => users.push({ name: g.name, email: i === 1 ? 'john@hotel.com' : g.email, password: '$2a$10$V.U3YSbSQWHNORjRF.NoEOTCTuEEEz/y.YJBz.X2WhZVPVjDC2aU6', role: 'client', guest: g._id, createdAt: NOW, updatedAt: NOW }));
+  // --- insertion (on vide d'abord : l'application cree un compte admin au demarrage, ce qui ferait un doublon)
+  ['rooms', 'guests', 'bankaccounts', 'users', 'activities', 'bookings', 'activitybookings', 'payments'].forEach(c => db[c].deleteMany({}));
+  put('rooms', rooms); put('guests', guests); put('bankaccounts', accounts); put('users', users); put('activities', activities); put('bookings', bookings); put('activitybookings', abookings);
+  print(`OK : ${rooms.length} chambres, ${guests.length} clients, ${bookings.length} reservations, ${abookings.length} reservations d'activites, ${users.length} comptes`);
+  print('Comptes : admin@hotel.com/admin123 | reception@hotel.com/recep123 | client@hotel.com/client123 | john@hotel.com/client123');
+})();
+
+
+------ BLOC B1 : OPTION B en 5 morceaux (plus facile a coller), partie 1/5 : chambres ------
+// ===== OPTION B : base VOLUMINEUSE =====  60 chambres, 600 clients, ~7000 reservations, ~3000 reservations d'activites
+var N_GUESTS = 600, BACK = 540, AHEAD = 90, N_AB = 3000;
+var ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick = a => a[ri(0, a.length - 1)], chance = p => Math.random() < p;
+var wpick = o => { let r = Math.random() * Object.values(o).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(o)) if ((r -= v) < 0) return k; };
+var DAY = 864e5, MIN = 6e4, NOW = new Date(), TODAY = Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth(), NOW.getUTCDate());
+var at = (n, h = 0) => new Date(TODAY + n * DAY + h * 36e5), ds = n => at(n).toISOString().slice(0, 10), oid = () => new ObjectId();
+var put = (col, docs) => { for (let i = 0; i < docs.length; i += 1000) db[col].insertMany(docs.slice(i, i + 1000)); };
+// --- chambres : 6 etages x 10
+var TYPE = {
+  single: { base: 350, size: [16, 20], cap: 1, bed: '1 lit simple (90 x 200 cm)', am: ['wifi', 'tv'], pano: 'single', img: '/img/101.svg', bath: ["Douche a l'italienne", 'Seche-cheveux'], ex: ['Bureau de travail', 'Coffre-fort'], desc: 'Chambre cosy et calme, ideale pour un voyageur seul.' },
+  double: { base: 650, size: [24, 30], cap: 2, bed: '1 lit king size (180 x 200 cm)', am: ['wifi', 'tv', 'clim'], pano: 'double', img: '/img/102.svg', bath: ['Douche effet pluie', 'Double vasque', 'Peignoirs et chaussons'], ex: ['TV ecran plat', 'Machine a cafe', 'Minibar'], desc: 'Chambre spacieuse avec grand lit et climatisation.' },
+  balcon: { base: 780, size: [28, 34], cap: 3, bed: '1 lit double + canape-lit', am: ['wifi', 'balcon', 'clim'], pano: 'balcon', img: '/img/201.svg', bath: ["Douche a l'italienne", 'Double vasque'], ex: ['Balcon avec mobilier', 'Coffre-fort'], desc: 'Chambre lumineuse avec balcon prive, ideale pour une famille.' },
+  suite: { base: 1400, size: [50, 70], cap: 4, bed: '1 lit king size + salon', am: ['wifi', 'jacuzzi', 'minibar', 'clim'], pano: 'suite', img: '/img/301.svg', bath: ['Bain jacuzzi', 'Douche effet pluie', 'Double vasque en marbre'], ex: ['Salon prive', 'Minibar premium', 'Service de majordome'], desc: 'Suite de prestige avec salon prive et jacuzzi.' } };
+var layout = f => Array.from({ length: 10 }, (_, i) => i + 1).map(i => f === 1 ? (i <= 5 ? 'single' : 'double') : f === 2 ? 'double' : f === 3 ? (i <= 5 ? 'balcon' : 'double') : f === 4 ? (i <= 6 ? 'double' : 'balcon') : f === 5 ? (i <= 5 ? 'double' : 'suite') : (i <= 3 ? 'double' : 'suite'));
+var VIEWS = { 1: ['Vue sur la cour interieure', 'Vue sur la ville'], 2: ['Vue sur la ville', 'Vue sur la mer'], 3: ['Vue sur le jardin', 'Vue sur la ville'], 4: ['Vue sur la mer', 'Vue sur la piscine'], 5: ['Vue sur la mer', 'Vue panoramique'], 6: ['Vue panoramique sur la ville', 'Vue panoramique sur la mer'] };
+var rooms = [];
+for (let f = 1; f <= 6; f++) layout(f).forEach((type, i) => { const T = TYPE[type];
+  rooms.push({ _id: oid(), number: String(f * 100 + i + 1), type: type === 'balcon' ? 'double' : type, price: Math.round((T.base + f * 25 + ri(0, 5) * 10) / 10) * 10, capacity: T.cap, amenities: T.am, status: 'available', image: T.img, pano: '/img/360/' + T.pano, description: T.desc,
+    details: { size: ri(...T.size), bed: T.bed, view: pick(VIEWS[f]), floor: f, bathroom: T.bath, extras: T.ex } }); });
+for (const n of ['205', '404', '603']) rooms.find(r => r.number === n).status = 'maintenance';
+print('B1 OK : ' + rooms.length + ' chambres');
+
+
+------ BLOC B2 : OPTION B en 5 morceaux (plus facile a coller), partie 2/5 : clients et cartes bancaires ------
+// --- clients (noms uniques) + 1 carte bancaire virtuelle par client
+var NAT = { Marocaine: [38, ['Mohamed', 'Ahmed', 'Youssef', 'Karim', 'Omar', 'Hamza', 'Amine', 'Reda', 'Sara', 'Fatima', 'Aya', 'Salma', 'Imane', 'Meryem', 'Yasmine', 'Nadia', 'Khadija', 'Zineb'], ['Alaoui', 'Bennani', 'El Idrissi', 'Tazi', 'Fassi', 'Berrada', 'Chraibi', 'Lahlou', 'Mansouri', 'Haddad', 'Benjelloun', 'Ouazzani'], [['Rabat', 'Maroc'], ['Casablanca', 'Maroc'], ['Fes', 'Maroc'], ['Marrakech', 'Maroc'], ['Tanger', 'Maroc']]],
+  Francaise: [20, ['Emma', 'Lucas', 'Lea', 'Hugo', 'Chloe', 'Louis', 'Camille', 'Nathan', 'Manon', 'Theo'], ['Martin', 'Dubois', 'Laurent', 'Bernard', 'Moreau', 'Petit', 'Durand', 'Leroy'], [['Paris', 'France'], ['Lyon', 'France'], ['Marseille', 'France']]],
+  Espagnole: [12, ['Carlos', 'Lucia', 'Javier', 'Maria', 'Pablo', 'Carmen', 'Diego', 'Elena'], ['Garcia', 'Fernandez', 'Lopez', 'Martinez', 'Sanchez', 'Perez'], [['Madrid', 'Espagne'], ['Barcelone', 'Espagne']]],
+  Britannique: [10, ['John', 'Oliver', 'Emily', 'Harry', 'Sophie', 'George', 'Charlotte', 'James'], ['Smith', 'Jones', 'Taylor', 'Brown', 'Wilson', 'Evans'], [['Londres', 'Royaume-Uni'], ['Manchester', 'Royaume-Uni']]],
+  Allemande: [10, ['Anna', 'Lukas', 'Lena', 'Felix', 'Julia', 'Jonas', 'Laura', 'Paul'], ['Mueller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Wagner'], [['Berlin', 'Allemagne'], ['Munich', 'Allemagne']]],
+  Belge: [5, ['Thomas', 'Marie', 'Nicolas', 'Laura', 'Maxime'], ['Peeters', 'Janssens', 'Maes', 'Dupont'], [['Bruxelles', 'Belgique'], ['Anvers', 'Belgique']]],
+  Italienne: [5, ['Marco', 'Giulia', 'Luca', 'Francesca', 'Matteo'], ['Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi'], [['Rome', 'Italie'], ['Milan', 'Italie']]] };
+var PREFS = ['etage eleve', 'non-fumeur', 'calme', 'vue mer', 'lit double', 'climatisation', 'petit-dejeuner tardif'];
+var guests = [], used = new Set(), W = Object.fromEntries(Object.entries(NAT).map(([k, v]) => [k, v[0]]));
+var FIX = [['Sara Alaoui', 'client@hotel.com', 'Marocaine', 'Rabat', 'Maroc'], ['John Smith', 'john@mail.com', 'Britannique', 'Londres', 'Royaume-Uni']]; FIX.forEach(f => used.add(f[0]));
+for (let i = 0; i < N_GUESTS; i++) {
+  if (i < 2) { const [name, email, nat, city, country] = FIX[i]; guests.push({ _id: oid(), name, email, phone: '06' + ri(10000000, 99999999), nationality: nat, address: { city, country }, preferences: ['calme'], stays: [] }); continue; }
+  let name, nat, k = 0; do { nat = wpick(W); name = pick(NAT[nat][1]) + ' ' + pick(NAT[nat][2]) + (k++ > 20 ? ' ' + String.fromCharCode(65 + ri(0, 25)) + '.' : ''); } while (used.has(name)); used.add(name);
+  const [city, country] = pick(NAT[nat][3]);
+  guests.push({ _id: oid(), name, email: name.toLowerCase().replace(/[^a-z]+/g, '.') + i + '@mail.com', phone: '06' + ri(10000000, 99999999), nationality: nat, address: { city, country }, preferences: [pick(PREFS)], stays: [] });
+}
+var accounts = guests.map((g, i) => ({ _id: oid(), type: 'customer', holder: g.name, cardNumber: i === 0 ? '4111111111111111' : i === 1 ? '4242424242424242' : '4' + String(i).padStart(14, '0') + '1', expiry: i === 1 ? '11/29' : '12/30', cvv: i === 1 ? '456' : '123', balance: 1000000, initialBalance: 1000000, status: 'active' }));
+accounts.push({ _id: oid(), type: 'customer', holder: 'Faible Solde', cardNumber: '5555555555554444', expiry: '10/30', cvv: '789', balance: 100, initialBalance: 100, status: 'active' },
+  { _id: oid(), type: 'customer', holder: 'Carte Bloquee', cardNumber: '4000000000000002', expiry: '09/30', cvv: '321', balance: 9000, initialBalance: 9000, status: 'blocked' },
+  { _id: oid(), type: 'hotel', holder: 'Le Grand Hotel', balance: 0, initialBalance: 0, status: 'active' });
+print('B2 OK : ' + guests.length + ' clients, ' + accounts.length + ' comptes bancaires');
+
+
+------ BLOC B3 : OPTION B en 5 morceaux (plus facile a coller), partie 3/5 : reservations de chambres ------
+// --- reservations de chambres : planning sequentiel par chambre => aucun chevauchement
+var bookings = []; let payN = 0;
+var hot = m => [3, 5, 6, 7, 8, 11].includes(m), popular = () => Math.min(guests.length - 1, Math.floor(Math.pow(Math.random(), 1.7) * guests.length));
+var emb = (gi, amount, paidAt, status) => ({ reference: 'PAY-' + String(++payN).padStart(6, '0'), amount, paidAt, cardLast4: accounts[gi].cardNumber.slice(-4), status });
+for (const r of rooms) {
+  let t = -BACK + ri(0, 6); const limit = r.status === 'maintenance' ? -2 : AHEAD;
+  while (t < limit) {
+    const nights = +wpick({ 1: 14, 2: 28, 3: 24, 4: 12, 5: 9, 6: 4, 7: 9 }), e = t + nights, s0 = at(t, 14), e0 = at(e, 12), gi = popular(); let status, pay;
+    if (e0 <= NOW) { const x = Math.random(); if (x < .89) { status = 'checked_out'; pay = 'paid'; } else if (x < .97) { status = 'cancelled'; pay = chance(.7) ? 'refunded' : 'unpaid'; } else { status = 'confirmed'; pay = 'unpaid'; } }
+    else if (s0 <= NOW) { status = 'checked_in'; pay = chance(.95) ? 'paid' : 'unpaid'; }
+    else if (chance(.07)) { status = 'cancelled'; pay = chance(.6) ? 'refunded' : 'unpaid'; }
+    else { status = 'confirmed'; pay = chance(.8) ? 'paid' : 'unpaid'; }
+    let created = at(t - ri(3, 45), ri(8, 20)); if (created > NOW) created = new Date(NOW - ri(1, 48) * 36e5);
+    const _id = oid(), total = nights * r.price, g = guests[gi];
+    const doc = { _id, room: r._id, guest: g._id, roomInfo: { number: r.number, type: r.type, pricePerNight: r.price }, guestInfo: { name: g.name, email: g.email }, checkIn: s0, checkOut: e0, totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+    if (pay !== 'unpaid') doc.payment = emb(gi, total, new Date(created.getTime() + ri(1, 30) * MIN), pay === 'refunded' ? 'refunded' : 'paid');
+    if (status === 'checked_out') g.stays.push({ booking: _id, room: r.number, checkIn: s0, checkOut: e0, total });
+    bookings.push(doc); t = e + (hot(at(e).getUTCMonth()) ? ri(0, 2) : ri(0, 6));
+  }
+}
+print('B3 OK : ' + bookings.length + ' reservations de chambres');
+
+
+------ BLOC B4 : OPTION B en 5 morceaux (plus facile a coller), partie 4/5 : activites et comptes de connexion ------
+// --- activites + reservations d'activites (capacite par creneau respectee)
+var ACT = [['Piscine chauffee', 'bien-etre', '🏊', 60, 60, '08:00', '20:00', 25, 10], ['Hammam traditionnel', 'bien-etre', '♨️', 150, 45, '10:00', '21:00', 8, 7], ['Sauna finlandais', 'bien-etre', '🔥', 120, 30, '10:00', '21:00', 6, 5],
+  ['Massage relaxant', 'bien-etre', '💆', 450, 60, '10:00', '20:00', 4, 9], ['Soin du visage', 'bien-etre', '🧴', 380, 60, '10:00', '19:00', 3, 4], ['Salle de sport et coaching', 'sport', '🏋️', 100, 60, '07:00', '21:00', 12, 5],
+  ['Yoga au lever du soleil', 'sport', '🧘', 90, 60, '07:00', '09:00', 10, 4], ['Tennis', 'sport', '🎾', 80, 60, '08:00', '19:00', 4, 3], ['Diner gastronomique', 'gastronomie', '🍽️', 350, 120, '19:00', '23:00', 30, 8],
+  ['Cours de cuisine marocaine', 'gastronomie', '🥘', 300, 120, '10:00', '16:00', 8, 3], ['Visite guidee de la medina', 'excursion', '🧭', 200, 180, '09:00', '15:00', 12, 6], ['Excursion a la plage privee', 'excursion', '🏖️', 150, 240, '09:00', '14:00', 16, 3]];
+var activities = ACT.map(([name, category, icon, price, duration, open, close, capacity]) => ({ _id: oid(), name, category, icon, price, unit: 'par personne', duration, open, close, capacity, description: name + ' : une experience signee Le Grand Hotel.', status: 'active' }));
+var slots = a => { const [oh, om] = a.open.split(':').map(Number), [ch, cm] = a.close.split(':').map(Number), st = Math.max(30, a.duration), o = []; for (let t = oh * 60 + om; t + a.duration <= ch * 60 + cm; t += st) o.push(String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')); return o; };
+var wsum = ACT.map(a => a[8]), wtot = wsum.reduce((a, b) => a + b, 0), taken = new Map(), abookings = [];
+for (let tries = 0; abookings.length < N_AB && tries < N_AB * 4; tries++) {
+  let x = Math.random() * wtot, ai = 0; while ((x -= wsum[ai]) >= 0) ai++; const a = activities[ai], day = ri(-BACK, 60), time = pick(slots(a)), people = ri(1, 4), key = a.name + ds(day) + time;
+  if ((taken.get(key) || 0) + people > a.capacity) continue; taken.set(key, (taken.get(key) || 0) + people);
+  const gi = popular(), g = guests[gi], past = day < 0, total = a.price * people, status = chance(past ? .07 : .1) ? 'cancelled' : 'confirmed';
+  const pay = status === 'cancelled' ? (chance(.6) ? 'refunded' : 'unpaid') : (past || chance(.85) ? 'paid' : 'unpaid');
+  let created = at(day - ri(0, 20), ri(8, 20)); if (created > NOW) created = new Date(NOW - ri(1, 48) * 36e5);
+  const doc = { _id: oid(), activity: a._id, guest: g._id, activityInfo: { name: a.name, category: a.category, price: a.price, duration: a.duration }, guestInfo: { name: g.name, email: g.email }, date: ds(day), time, people, totalPrice: total, status, paymentStatus: pay, createdAt: created, updatedAt: created };
+  if (pay !== 'unpaid') doc.payment = emb(gi, total, new Date(created.getTime() + ri(1, 30) * MIN), pay === 'refunded' ? 'refunded' : 'paid');
+  abookings.push(doc);
+}
+// --- comptes de connexion (mots de passe deja hashes avec bcrypt)
+var users = [['Administrateur', 'admin@hotel.com', '$2a$10$gltTPtLXx.eRlAvwAhtZ8upOo3hmlCrWGDEs/yMikY7JsA4rW3AEO', 'admin'], ['Reception', 'reception@hotel.com', '$2a$10$ctZ.q.ITpi5kCf55zOuEIeXLwxfYI60gd4QwKehmi0E6BnWQZyfMW', 'reception'], ['Reception Soir', 'reception2@hotel.com', '$2a$10$ctZ.q.ITpi5kCf55zOuEIeXLwxfYI60gd4QwKehmi0E6BnWQZyfMW', 'reception']]
+  .map(([name, email, password, role]) => ({ name, email, password, role, createdAt: NOW, updatedAt: NOW }));
+guests.slice(0, 80).forEach((g, i) => users.push({ name: g.name, email: i === 1 ? 'john@hotel.com' : g.email, password: '$2a$10$V.U3YSbSQWHNORjRF.NoEOTCTuEEEz/y.YJBz.X2WhZVPVjDC2aU6', role: 'client', guest: g._id, createdAt: NOW, updatedAt: NOW }));
+print('B4 OK : ' + activities.length + ' activites, ' + abookings.length + ' reservations d activites, ' + users.length + ' comptes');
+
+
+------ BLOC B5 : OPTION B en 5 morceaux (plus facile a coller), partie 5/5 : INSERTION dans la base (vide d'abord les collections) ------
+// --- insertion (on vide d'abord : l'application cree un compte admin au demarrage, ce qui ferait un doublon)
+['rooms', 'guests', 'bankaccounts', 'users', 'activities', 'bookings', 'activitybookings', 'payments'].forEach(c => db[c].deleteMany({}));
+put('rooms', rooms); put('guests', guests); put('bankaccounts', accounts); put('users', users); put('activities', activities); put('bookings', bookings); put('activitybookings', abookings);
+print(`OK : ${rooms.length} chambres, ${guests.length} clients, ${bookings.length} reservations, ${abookings.length} reservations d'activites, ${users.length} comptes`);
+print('Comptes : admin@hotel.com/admin123 | reception@hotel.com/recep123 | client@hotel.com/client123 | john@hotel.com/client123');
+
+
+------ BLOC C1 : COMMUN (apres A ou B) : creer la collection PAYMENTS a partir des reservations ------
+(() => {
+  // Paiements de CHAMBRES : une agregation lit les reservations payees et alimente la collection "payments" ($merge)
+  db.bookings.aggregate([
+    { $match: { 'payment.reference': { $exists: true } } },
+    { $lookup: { from: 'bankaccounts', localField: 'guestInfo.name', foreignField: 'holder', as: 'acc' } },
+    { $project: { _id: 1, booking: '$_id', kind: { $literal: 'room' }, item: { $concat: ['Chambre ', '$roomInfo.number'] }, guest: 1, guestName: '$guestInfo.name', roomNumber: '$roomInfo.number',
+        account: { $arrayElemAt: ['$acc._id', 0] }, amount: '$payment.amount', method: { $literal: 'card' }, cardLast4: '$payment.cardLast4', reference: '$payment.reference',
+        status: '$payment.status', paidAt: '$payment.paidAt', refundedAt: { $cond: [{ $eq: ['$payment.status', 'refunded'] }, { $add: ['$payment.paidAt', 172800000] }, '$$REMOVE'] } } },
+    { $merge: { into: 'payments', on: '_id', whenMatched: 'replace', whenNotMatched: 'insert' } }
+  ]);
+  // Paiements d'ACTIVITES
+  db.activitybookings.aggregate([
+    { $match: { 'payment.reference': { $exists: true } } },
+    { $lookup: { from: 'bankaccounts', localField: 'guestInfo.name', foreignField: 'holder', as: 'acc' } },
+    { $project: { _id: 1, booking: '$_id', kind: { $literal: 'activity' }, item: '$activityInfo.name', guest: 1, guestName: '$guestInfo.name', account: { $arrayElemAt: ['$acc._id', 0] },
+        amount: '$payment.amount', method: { $literal: 'card' }, cardLast4: '$payment.cardLast4', reference: '$payment.reference', status: '$payment.status', paidAt: '$payment.paidAt',
+        refundedAt: { $cond: [{ $eq: ['$payment.status', 'refunded'] }, { $add: ['$payment.paidAt', 172800000] }, '$$REMOVE'] } } },
+    { $merge: { into: 'payments', on: '_id', whenMatched: 'replace', whenNotMatched: 'insert' } }
+  ]);
+  print('payments : ' + db.payments.countDocuments() + ' documents');
+})();
+
+
+------ BLOC C2 : COMMUN : mettre a jour les soldes bancaires ------
+(() => {
+  // Soldes bancaires : on repart du solde initial, on retire chaque paiement "paid" au client, on credite l'hotel (peut etre relance sans risque)
+  db.bankaccounts.updateMany({}, [{ $set: { balance: '$initialBalance' } }]);
+  db.payments.aggregate([
+    { $match: { status: 'paid' } },
+    { $group: { _id: '$account', total: { $sum: '$amount' } } },
+    { $merge: { into: 'bankaccounts', on: '_id', whenMatched: [{ $set: { balance: { $subtract: ['$balance', '$$new.total'] } } }], whenNotMatched: 'discard' } }
+  ]);
+  const t = db.payments.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: null, t: { $sum: '$amount' } } }]).toArray()[0];
+  db.bankaccounts.updateOne({ type: 'hotel' }, { $set: { balance: t ? t.t : 0 } });
+  print('Encaisse par l hotel : ' + (t ? t.t : 0) + ' MAD');
+})();
+
+
+------ BLOC C3 : COMMUN (optionnel) : index ------
+db.rooms.createIndex({ number: 1 }, { unique: true })
+db.guests.createIndex({ email: 1 }, { unique: true })
+db.users.createIndex({ email: 1 }, { unique: true })
+db.bankaccounts.createIndex({ cardNumber: 1 }, { unique: true, sparse: true })
+db.payments.createIndex({ reference: 1 }, { unique: true })
+db.bookings.createIndex({ room: 1, checkIn: 1, checkOut: 1 })
+db.bookings.createIndex({ guest: 1, createdAt: -1 })
+db.bookings.createIndex({ status: 1, checkIn: 1 })
+db.bookings.createIndex({ checkIn: -1 })
+db.payments.createIndex({ paidAt: -1 })
+db.activitybookings.createIndex({ activity: 1, date: 1, time: 1 })
+
+
+------ BLOC D : EXEMPLES de requetes (CRUD + agregations) pour la demo et le rapport ------
+// 1) Chambres libres sur une periode (controle anti-chevauchement)
+(() => {
+  const busy = db.bookings.distinct('room', { status: { $in: ['confirmed', 'checked_in'] }, checkIn: { $lt: new Date('2026-12-25') }, checkOut: { $gt: new Date('2026-12-20') } });
+  return db.rooms.find({ _id: { $nin: busy }, status: 'available' }, { number: 1, type: 1, price: 1 }).toArray();
+})()
+
+// 2) Revenus par mois (agregation sur payments)
+db.payments.aggregate([{ $match: { status: 'paid' } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$paidAt' } }, total: { $sum: '$amount' }, n: { $sum: 1 } } }, { $sort: { _id: 1 } }])
+
+// 3) Top 5 des chambres (jointure $lookup)
+db.bookings.aggregate([{ $match: { status: { $ne: 'cancelled' } } }, { $group: { _id: '$room', reservations: { $sum: 1 }, ca: { $sum: '$totalPrice' } } }, { $sort: { reservations: -1 } }, { $limit: 5 },
+  { $lookup: { from: 'rooms', localField: '_id', foreignField: '_id', as: 'chambre' } }, { $unwind: '$chambre' }, { $project: { numero: '$chambre.number', type: '$chambre.type', reservations: 1, ca: 1 } }])
+
+// 4) Revenu par type de chambre SANS jointure (grace au snapshot roomInfo)
+db.bookings.aggregate([{ $match: { status: { $ne: 'cancelled' } } }, { $group: { _id: '$roomInfo.type', ca: { $sum: '$totalPrice' }, n: { $sum: 1 } } }, { $sort: { ca: -1 } }])
+
+// 5) Taux d annulation
+db.bookings.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }])
+
+// 6) Duree des sejours par tranche ($bucket) et reservations par mois ($facet)
+db.bookings.aggregate([{ $addFields: { nights: { $ceil: { $divide: [{ $subtract: ['$checkOut', '$checkIn'] }, 86400000] } } } },
+  { $facet: { tranches: [{ $bucket: { groupBy: '$nights', boundaries: [1, 2, 4, 8, 1000], default: 'autre', output: { n: { $sum: 1 } } } }],
+              parMois: [{ $group: { _id: { $dateToString: { format: '%Y-%m', date: '$checkIn' } }, n: { $sum: 1 } } }, { $sort: { _id: 1 } }] } }])
+
+// 7) Meilleurs clients (depense totale)
+db.bookings.aggregate([{ $match: { status: { $ne: 'cancelled' } } }, { $group: { _id: '$guestInfo.name', depense: { $sum: '$totalPrice' }, sejours: { $sum: 1 } } }, { $sort: { depense: -1 } }, { $limit: 10 }])
+
+// 8) Arrivees du jour a la reception
+db.bookings.find({ status: 'confirmed', checkIn: { $lte: new Date() }, checkOut: { $gt: new Date() } }, { 'guestInfo.name': 1, 'roomInfo.number': 1, checkIn: 1 })
+
+// 9) CRUD simple
+db.rooms.updateOne({ number: '101' }, { $set: { price: 420 } })
+db.rooms.updateOne({ number: '101' }, { $push: { amenities: 'parking' } })
+db.bookings.updateOne({ 'guestInfo.email': 'client@hotel.com', status: 'confirmed' }, { $set: { status: 'cancelled' } })
+db.guests.deleteOne({ email: 'test@mail.com' })
+
+// 10) Explication d une requete (a montrer a l'oral : l index est-il utilise ?)
+db.bookings.find({ room: db.rooms.findOne({ number: '102' })._id, checkIn: { $lt: new Date('2027-01-01') } }).explain('executionStats')

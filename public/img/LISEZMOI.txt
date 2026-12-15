@@ -1,0 +1,2 @@
+Illustrations des chambres : 101.svg, 102.svg, 201.svg, 301.svg.
+Pour utiliser tes vraies photos : copie-les ici (ex: 101.jpg) puis, dans l'espace admin, modifie la chambre et ecris /img/101.jpg dans le champ Image.

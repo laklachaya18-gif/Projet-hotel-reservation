@@ -1,0 +1,6 @@
+Place ici le fichier hotel_db.gz (export de la base du proprietaire) :
+
+  docker run --rm -v "%cd%\data:/data/dump" mongo:7 mongodump --host host.docker.internal --db=hotel_db --archive=/data/dump/hotel_db.gz --gzip      (Windows, invite de commandes)
+  docker run --rm -v "${PWD}/data:/data/dump" mongo:7 mongodump --host host.docker.internal --db=hotel_db --archive=/data/dump/hotel_db.gz --gzip   (PowerShell / Mac / Linux)
+
+Le coequipier restaure ensuite avec :  docker compose --profile restore run --rm restore
