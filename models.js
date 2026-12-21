@@ -41,7 +41,7 @@ const UserS = new Schema({
 const BookingS = new Schema({
   room: ref('Room', { required: true }),
   guest: ref('Guest', { required: true }),
-  roomInfo: { number: String, type: String, pricePerNight: Number },
+  roomInfo: new Schema({ number: String, type: { type: String }, pricePerNight: Number }, { _id: false }),
   guestInfo: { name: String, email: String },
   checkIn: { type: Date, required: true },
   checkOut: { type: Date, required: true },
